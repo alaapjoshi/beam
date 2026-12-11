@@ -1,108 +1,66 @@
-# Beam
+<p align="center"><img src="docs/images/banner.png" alt="Beam, a macOS app launcher showing search results for sa"></p>
 
-> A lightweight Command-Space launcher for macOS that finds and opens apps as you type a few letters.
+Beam is a native macOS launcher that opens your apps with Command-Space and a few letters.
 
 ![Swift](https://img.shields.io/badge/Swift-5.10-FA7343?style=flat&logo=swift&logoColor=white) ![SwiftUI](https://img.shields.io/badge/SwiftUI-AppKit-0D96F6?style=flat&logo=swift&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-blue?style=flat)
 
-![Project cover](docs/images/cover.png)
+## Highlights
 
-## About
-
-Beam is a native replacement for a heavier launcher: press Command-Space, type, and press Enter. It does one job, launching apps, and leaves out file search, calculators, and plugins on purpose. The search bar is built once and kept alive, so opening it is only ordering a window to the front, and the ranking code lives in its own target (`BeamCore`) so it can be unit tested without any UI.
-
-## Features
-
-- Opens a floating search bar from anywhere with Command-Space, with no Accessibility permission needed.
-- Matches apps by fuzzy search, so `vsc` finds Visual Studio Code, and ranks word starts and prefixes highest.
-- Ranks apps you open often higher, learning from your use.
-- Lets you pick with the arrow keys, Command-1 to 9, or the mouse, and reveal an app in Finder with Command-Enter.
-- Indexes /Applications, /System/Applications, their Utilities folders, and ~/Applications, refreshed each time the bar opens.
-- Starts at login and runs as a background app with no Dock icon.
-- Draws the bar and results in Liquid Glass on macOS 26, and falls back to a standard blur material on macOS 14 and 15.
+- The launcher and ranking engine fit in **286 lines of Swift source**, with no external package dependencies.
+- Beam scans **five application folders** in the background each time the panel opens and adds Finder separately.
+- Fuzzy search shows **up to nine results** and gives frequently opened apps a ranking boost. Type `vsc` to find Visual Studio Code.
+- Use the arrow keys and Enter, Command-1 through Command-9, or the mouse to open an app. Command-Enter reveals the selected app in Finder.
 
 ## Gallery
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/gallery-1.png" alt="Screenshot of the Beam search bar with the query sa and nine matching apps in Liquid Glass" /><br /><sub>Real screenshot: typing sa lists matching apps, with Safari selected</sub></td>
-    <td width="50%"><img src="docs/images/gallery-2.png" alt="List of Beam keyboard shortcuts" /><br /><sub>The whole bar is driven from the keyboard</sub></td>
+    <td width="50%"><img src="docs/images/gallery-1.png" alt="Screenshot of the Beam search bar with the query sa and nine matching apps in Liquid Glass" /><br /><sub>Searching for apps with Safari selected</sub></td>
+    <td width="50%"><img src="docs/images/gallery-2.png" alt="List of Beam keyboard shortcuts" /><br /><sub>Keyboard shortcuts for the launcher</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/gallery-3.png" alt="Diagram: Carbon hotkey, floating panel, AppIndex, fuzzyScore" /><br /><sub>From hotkey to ranked results</sub></td>
-    <td width="50%"><img src="docs/images/gallery-4.png" alt="Terminal output of swift test passing" /><br /><sub>swift test on the BeamCore ranking logic</sub></td>
+    <td width="50%"><img src="docs/images/gallery-4.png" alt="Terminal output of swift test passing" /><br /><sub>Example output for the BeamCore ranking test</sub></td>
   </tr>
 </table>
 
-## Tech Stack
+## How it works
 
-| Layer | Technology |
-|---|---|
-| Language | Swift 5.10 (SwiftPM, no dependencies) |
-| UI | SwiftUI inside an AppKit `NSPanel` |
-| System | Carbon `RegisterEventHotKey`, `NSWorkspace`, `SMAppService` (launch at login) |
-| Tools | SwiftPM, XCTest, `make`, ad-hoc `codesign` |
+Carbon registers Command-Space globally. The hotkey shows a reusable, non-activating AppKit panel that hosts the SwiftUI search view.
 
-## Getting Started
+`AppIndex` scans `/Applications`, `/System/Applications`, their `Utilities` subfolders, and `~/Applications`. `BeamCore` matches query letters in order and favors prefixes, word starts, and consecutive matches. Before sorting, the index adds a capped bonus based on launch counts stored in `UserDefaults`. `NSWorkspace` opens the selected app.
 
-### Prerequisites
+## Run it
 
-- macOS 14 or newer (macOS 26 for the Liquid Glass look; older versions use a blur material)
-- Xcode Command Line Tools with Swift 5.10+ (`xcode-select --install`)
-- Command-Space must be free: quit Alfred, or turn off Spotlight's shortcut in System Settings, Keyboard, Keyboard Shortcuts, Spotlight.
+Beam runs on macOS 14 or later. Building from source requires a toolchain with the macOS 26 SDK for the SwiftUI Liquid Glass APIs. If Spotlight or Alfred owns Command-Space, free the shortcut before opening Beam. Spotlight's shortcut is under **System Settings → Keyboard → Keyboard Shortcuts → Spotlight**.
 
-### Installation
-
-~~~bash
+```bash
 git clone https://github.com/alaapjoshi/beam.git
 cd beam
 swift test
-make install   # builds Beam.app, copies it to /Applications, and opens it
-~~~
+make run
+```
 
-### Usage
+`make run` builds and opens the local `Beam.app`. Use `make install` to build, replace any existing `/Applications/Beam.app`, and open it. Press Command-Space to open the launcher and Esc to dismiss it.
 
-Press Command-Space, type part of an app's name, and press Enter. Esc or clicking elsewhere hides the bar. Use `make run` to try it from the build folder without installing.
+## Stack
 
-To show the bar without the hotkey (for example for a screenshot), launch the app with `BEAM_SHOW_ON_LAUNCH=saf Beam.app/Contents/MacOS/Beam`; the value is the starting query.
+| Layer | Technology |
+| --- | --- |
+| Language and build | Swift (SwiftPM tools version 5.10), Make, ad-hoc `codesign` |
+| Interface | SwiftUI hosted in an AppKit `NSPanel` |
+| macOS integration | Carbon `RegisterEventHotKey`, `NSWorkspace`, `SMAppService` |
+| Tests | XCTest for the standalone `BeamCore` target |
 
-If another app already owns Command-Space, Beam shows a dialog that says so.
+## Notes
 
-## Project Structure
+- Beam searches installed apps. File search, calculators, and plugins are outside its scope.
+- The hotkey is fixed. Beam shows an alert if registration fails.
+- Beam runs without a Dock icon and attempts to register as a login item on startup.
+- The panel uses Liquid Glass on macOS 26 and a blur material on macOS 14 and 15.
 
-~~~text
-beam/
-  Sources/Beam/        # app: hotkey, floating panel, search view, app index
-  Sources/BeamCore/    # fuzzy matching, kept free of UI so it can be tested
-  Tests/               # unit tests for the fuzzy ranking
-  Resources/Info.plist # bundle info (background app, macOS 14+)
-  Makefile             # app, install, run, test, lint, clean
-  PLAN.md              # original scope and what was left out
-~~~
+## Author and license
 
-## How It Works
+Alaap Joshi · Computer Science + Data Science, Rutgers University–New Brunswick. [GitHub](https://github.com/alaapjoshi) · [LinkedIn](https://linkedin.com/in/alaapjoshi)
 
-~~~mermaid
-flowchart LR
-  Key[Command-Space] --> Panel[Floating NSPanel]
-  Panel --> View[SwiftUI search view]
-  View --> Index[AppIndex]
-  Index --> Fuzzy[fuzzyScore in BeamCore]
-  Index --> Launch[NSWorkspace opens app]
-~~~
-
-`fuzzyScore` requires the query letters to appear in order in the app name. Matches at the start of a word score 10 each, other letters 1, consecutive letters get +5, and a prefix match adds 50. Shorter names win ties. `AppIndex` adds a small bonus for apps you open often (capped), keeps the top 9, and bumps a usage count in `UserDefaults` when you open one. The panel is a non-activating `NSPanel`, so the app you were using stays in front.
-
-## Future Improvements
-
-- Add a settings option to choose a different hotkey for people who keep Spotlight on Command-Space.
-- Show a short "no matches" row instead of an empty bar.
-- Add tests for the usage bonus and index refresh.
-
-## Author
-
-**Alaap Joshi** - Computer Science + Data Science, Rutgers University-New Brunswick
-[GitHub](https://github.com/alaapjoshi) | [LinkedIn](https://linkedin.com/in/alaapjoshi)
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+MIT license. See [LICENSE](LICENSE).

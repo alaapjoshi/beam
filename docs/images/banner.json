@@ -1,0 +1,13 @@
+{
+  "title": "Beam",
+  "eyebrow": "Native macOS launcher",
+  "tagline": "Find and open Mac apps with Command-Space and a few letters.",
+  "chips": ["Swift", "SwiftUI", "AppKit", "Carbon"],
+  "accent": "#7DE3FF",
+  "stats": [
+    [286, "lines of Swift source"],
+    [5, "application folders scanned"],
+    [9, "results per query max"]
+  ],
+  "shot": "/Users/alaapjoshi/Developer/readme-redo/beam/docs/images/src/shot-beam.png"
+}
